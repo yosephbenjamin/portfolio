@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Yoseph's Portfolio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --col:      #8080ff;
+      --col-dark: #6060cc;
+      --dark:     #2E2E2E;
+      --mid:      #5A5A5A;
+      --white:    #FFFFFF;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--white);
+      color: var(--dark);
+      font-family: 'Byte Sans', 'Space Mono', monospace;
+      -webkit-font-smoothing: antialiased;
+      cursor: none;
+    }
+
+    /* ─── Y rain canvas ─── */
+    #rainCanvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ─── Initial reveal overlay ─── */
+    #reveal {
+      position: fixed;
+      inset: 0;
+      background: var(--white);
+      z-index: 1000;
+      animation: sweep 1.7s cubic-bezier(0.77, 0, 0.175, 1) 0.25s forwards;
+    }
+
+    #reveal::after {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; bottom: 0;
+      width: 3px;
+      background: var(--col);
+      box-shadow: 0 0 12px 2px var(--col);
+    }
+
+    /* ─── Page transition overlay (created dynamically) ─── */
+    .page-transition {
+      position: fixed;
+      inset: 0;
+      background: var(--white);
+      z-index: 1000;
+    }
+
+    .page-transition::after {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; bottom: 0;
+      width: 3px;
+      background: var(--col);
+      box-shadow: 0 0 12px 2px var(--col);
+    }
+
+    .page-transition.go {
+      animation: sweep 1.3s cubic-bezier(0.77, 0, 0.175, 1) forwards;
+    }
+
+    @keyframes sweep {
+      from { transform: translateX(0); }
+      to   { transform: translateX(100%); }
+    }
+
+    /* ─── Paint canvas ─── */
+    #paintCanvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    /* ─── Cursor dot ─── */
+    #cursor {
+      position: fixed;
+      width: 8px; height: 8px;
+      background: var(--col);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 10000;
+      transform: translate(-50%, -50%);
+    }
+
+    /* ─── Pages ─── */
+    .page {
+      display: none;
+      min-height: 100vh;
+    }
+
+    .page.visible {
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ─── Home ─── */
+    #page-home {
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hero {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 28px;
+      text-align: center;
+      padding: 40px;
+    }
+
+    .hero-eyebrow {
+      font-size: 11px;
+      font-weight: 400;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: var(--col);
+    }
+
+    .btn-primary {
+      display: inline-block;
+      padding: 22px 64px;
+      background: transparent;
+      color: var(--col);
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      border: 2px solid var(--col);
+      border-radius: 2px;
+      cursor: none;
+      text-decoration: none;
+      transition: background 0.18s, color 0.18s;
+    }
+
+    .btn-primary:hover {
+      background: var(--col);
+      color: var(--white);
+    }
+
+    .btn-secondary {
+      display: inline-block;
+      background: transparent;
+      color: var(--mid);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 400;
+      letter-spacing: 1.5px;
+      text-transform: lowercase;
+      border: none;
+      cursor: none;
+      text-decoration: none;
+      position: relative;
+      transition: color 0.2s;
+    }
+
+    .btn-secondary::after {
+      content: '';
+      position: absolute;
+      bottom: -2px; left: 0;
+      width: 0; height: 1px;
+      background: var(--mid);
+      transition: width 0.25s ease;
+    }
+
+    .btn-secondary:hover { color: var(--dark); }
+    .btn-secondary:hover::after { width: 100%; }
+
+    /* ─── Inner pages ─── */
+    .inner-page {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 80px 60px;
+    }
+
+    .back-link {
+      position: absolute;
+      top: 36px;
+      left: 48px;
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--mid);
+      text-decoration: none;
+      cursor: none;
+      transition: color 0.2s;
+    }
+
+    .back-link:hover { color: var(--col); }
+
+    .page-title {
+      font-size: clamp(32px, 5vw, 56px);
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      color: var(--col);
+      margin-bottom: 20px;
+    }
+
+    .page-subtitle {
+      font-size: 13px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--mid);
+    }
+
+    @media (max-width: 640px) {
+      .hero { padding: 40px 24px; gap: 22px; }
+      .inner-page { padding: 60px 28px; }
+      .back-link { top: 24px; left: 24px; }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="rainCanvas"></canvas>
+  <div id="reveal"></div>
+  <canvas id="paintCanvas"></canvas>
+  <div id="cursor"></div>
+
+  <!-- HOME -->
+  <section id="page-home" class="page visible">
+    <div class="hero">
+      <p class="hero-eyebrow">Yoseph Benjamin</p>
+      <a class="btn-primary" href="#" data-page="projects">See my work</a>
+      <a class="btn-secondary" href="#" data-page="about">or read more about me</a>
+    </div>
+  </section>
+
+  <!-- ABOUT ME -->
+  <section id="page-about" class="page">
+    <div class="inner-page">
+      <a class="back-link" href="#" data-page="home">← back</a>
+      <h1 class="page-title">About me</h1>
+      <p class="page-subtitle">Coming soon.</p>
+    </div>
+  </section>
+
+  <!-- PROJECTS -->
+  <section id="page-projects" class="page">
+    <div class="inner-page">
+      <a class="back-link" href="#" data-page="home">← back</a>
+      <h1 class="page-title">Projects</h1>
+      <p class="page-subtitle">Coming soon.</p>
+    </div>
+  </section>
+
+  <script>
+    // ─── Initial reveal cleanup ───────────────────────────────────────
+    document.getElementById('reveal')
+      .addEventListener('animationend', e => e.target.remove());
+
+    // ─── SPA navigation with sweep transition ────────────────────────
+    const pages = {
+      home:     document.getElementById('page-home'),
+      about:    document.getElementById('page-about'),
+      projects: document.getElementById('page-projects'),
+    };
+
+    function navigateTo(key) {
+      // Instantly cover everything with the overlay
+      const ov = document.createElement('div');
+      ov.className = 'page-transition';
+      document.body.appendChild(ov);
+
+      // One rAF: overlay is painted; switch page content underneath
+      requestAnimationFrame(() => {
+        Object.values(pages).forEach(p => p.classList.remove('visible'));
+        pages[key].classList.add('visible');
+
+        // Second rAF: trigger the sweep animation
+        requestAnimationFrame(() => {
+          ov.classList.add('go');
+          ov.addEventListener('animationend', () => ov.remove(), { once: true });
+        });
+      });
+    }
+
+    document.querySelectorAll('[data-page]').forEach(a =>
+      a.addEventListener('click', e => { e.preventDefault(); navigateTo(a.dataset.page); })
+    );
+
+    // ─── Custom cursor ────────────────────────────────────────────────
+    const dot = document.getElementById('cursor');
+    document.addEventListener('mousemove', e => {
+      dot.style.left = e.clientX + 'px';
+      dot.style.top  = e.clientY + 'px';
+    });
+
+    // ─── Y rain ──────────────────────────────────────────────────────
+    const rain = document.getElementById('rainCanvas');
+    const rctx = rain.getContext('2d');
+    const FS   = 13;
+    const RAIN_COLOR = 'rgba(128,128,255,0.10)';
+
+    let rCols, rRows, rOff, rSpd;
+
+    function initRain() {
+      rain.width  = window.innerWidth;
+      rain.height = window.innerHeight;
+      rCols = Math.ceil(rain.width  / FS) + 1;
+      rRows = Math.ceil(rain.height / FS) + 2;
+      rOff  = Float32Array.from({length: rCols}, () => Math.random() * FS);
+      rSpd  = Float32Array.from({length: rCols}, () => 0.35 + Math.random() * 0.75);
+    }
+
+    initRain();
+    window.addEventListener('resize', initRain);
+
+    let lastRainTs = 0;
+    (function rainLoop(ts) {
+      requestAnimationFrame(rainLoop);
+      if (ts - lastRainTs < 40) return;
+      lastRainTs = ts;
+
+      rctx.clearRect(0, 0, rain.width, rain.height);
+      rctx.font      = `${FS}px 'Byte Sans','Space Mono',monospace`;
+      rctx.fillStyle = RAIN_COLOR;
+      rctx.textAlign = 'left';
+
+      for (let c = 0; c < rCols; c++) {
+        rOff[c] = (rOff[c] + rSpd[c]) % FS;
+        const x      = c * FS;
+        const startY = rOff[c] - FS;
+        for (let r = 0; r <= rRows + 1; r++) {
+          const y = startY + r * FS;
+          if (y > -FS && y < rain.height + FS) rctx.fillText('Y', x, y);
+        }
+      }
+    })(0);
+
+    // ─── Paint brush ─────────────────────────────────────────────────
+    const pc   = document.getElementById('paintCanvas');
+    const pctx = pc.getContext('2d');
+
+    function resizePaint() { pc.width = innerWidth; pc.height = innerHeight; }
+    resizePaint();
+    window.addEventListener('resize', resizePaint);
+
+    let trail = [], lastPt = null;
+    const FADE = 500, BW = 2.5, PRGB = '128,128,255';
+
+    document.addEventListener('mousemove', e => {
+      const now = Date.now();
+      const pt  = { x: e.clientX, y: e.clientY, t: now };
+      if (lastPt && now - lastPt.t > 80) pt.gap = true;
+      trail.push(pt);
+      lastPt = pt;
+    });
+
+    (function paintLoop() {
+      requestAnimationFrame(paintLoop);
+      const now = Date.now();
+      trail = trail.filter(p => now - p.t < FADE);
+      pctx.clearRect(0, 0, pc.width, pc.height);
+      pctx.lineCap   = 'round';
+      pctx.lineJoin  = 'round';
+      pctx.lineWidth = BW;
+
+      for (let i = 1; i < trail.length; i++) {
+        if (trail[i].gap) continue;
+        const a = Math.max(0, 1 - (now - trail[i].t) / FADE);
+        pctx.beginPath();
+        pctx.strokeStyle = `rgba(${PRGB},${a})`;
+        pctx.moveTo(trail[i-1].x, trail[i-1].y);
+        pctx.lineTo(trail[i].x,   trail[i].y);
+        pctx.stroke();
+      }
+    })();
+  </script>
+</body>
+</html>
